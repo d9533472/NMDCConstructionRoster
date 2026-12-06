@@ -26,6 +26,22 @@ function setNames_(names) {
   sh.getRange(1, 1, 1, 2).setValues([['人員名稱', JSON.stringify(clean)]]);
 }
 
+/** 名單設定（順序、網頁新增的人、移除月份；全月份共用）存在「設定」工作表 A2:B2 */
+function getPeople_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CFG);
+  if (!sh) return null;
+  const v = sh.getRange(2, 2).getValue();
+  try { return v ? JSON.parse(v) : null; } catch (e) { return null; }
+}
+
+function setPeople_(p) {
+  const js = JSON.stringify({ order: Array.isArray(p.order) ? p.order : [], custom: Array.isArray(p.custom) ? p.custom : [], removed: p.removed && typeof p.removed === 'object' ? p.removed : {} });
+  if (js.length > 45000) throw new Error('people config too large');
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName(CFG) || ss.insertSheet(CFG);
+  sh.getRange(2, 1, 1, 2).setValues([['人員名單', js]]);
+}
+
 function setup() {
   sheet_(CUR); sheet_(HIST);
   const def = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('工作表1') || SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Sheet1');
@@ -81,7 +97,7 @@ function doGet(e) {
   try {
     if (p.action === 'get') {
       const c = current_(p.month);
-      return json_({ ok: true, names: getNames_(), found: !!c, version: c ? c.version : 0, savedAt: c ? c.savedAt : '', savedBy: c ? c.savedBy : '', note: c ? c.note : '', data: c ? JSON.parse(c.json) : null });
+      return json_({ ok: true, names: getNames_(), people: getPeople_(), found: !!c, version: c ? c.version : 0, savedAt: c ? c.savedAt : '', savedBy: c ? c.savedBy : '', note: c ? c.note : '', data: c ? JSON.parse(c.json) : null });
     }
     if (p.action === 'history') {
       const list = rowsFor_(sheet_(HIST), p.month).reverse().slice(0, 50)
@@ -123,6 +139,7 @@ function doPost(e) {
     else cs.appendRow(row);
     sheet_(HIST).appendRow(row);
     if (b.names && typeof b.names === 'object') setNames_(b.names);
+    if (b.people && typeof b.people === 'object') setPeople_(b.people);
     if (Array.isArray(b.grid)) writeGrid_(month, b.grid, v, now, by);
     return json_({ ok: true, version: v, savedAt: now.toISOString(), savedBy: by });
   } catch (err) {
