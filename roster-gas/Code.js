@@ -112,9 +112,24 @@ function doGet(e) {
       const r = rowsFor_(sheet_(HIST), p.month).find(x => x.version === Number(p.version));
       return json_({ ok: !!r, data: r ? JSON.parse(r.json) : null, version: r ? r.version : 0, savedAt: r ? r.savedAt : '', savedBy: r ? r.savedBy : '' });
     }
+    if (p.action === 'hit') return json_({ ok: true, views: hit_() });
     return json_({ ok: true, msg: '施工組班表 API' });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
+  }
+}
+
+/** 瀏覽次數：每開一次網頁 +1，存在 Script Properties */
+function hit_() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const n = (Number(props.getProperty('views')) || 0) + 1;
+    props.setProperty('views', String(n));
+    return n;
+  } finally {
+    lock.releaseLock();
   }
 }
 

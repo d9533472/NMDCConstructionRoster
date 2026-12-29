@@ -118,6 +118,7 @@ table.roster{border-collapse:separate;border-spacing:0;width:max-content;min-wid
 .roster tr.dragging td{opacity:.4}
 .roster tr.dropT td{box-shadow:inset 0 3px var(--accent)}
 .roster tr.dropB td{box-shadow:inset 0 -3px var(--accent)}
+.views{position:fixed;left:12px;bottom:10px;z-index:40;font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 10px;display:none}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:14px;display:none;z-index:70}
 .dlg.wide{width:min(900px,100%)}
 .ppbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
@@ -161,7 +162,7 @@ table.roster{border-collapse:separate;border-spacing:0;width:max-content;min-wid
     --TX:#dbeafe; --TXink:#1e40af; --TC:#fde7c7; --TCink:#9a4a06;
   }
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .toolbar,.pop,.noprint,.monthnav button,.status,.banner,.modal,.toast{display:none!important}
+  .toolbar,.pop,.noprint,.views,.monthnav button,.status,.banner,.modal,.toast{display:none!important}
   body{background:#fff;font-size:10px}
   header{padding:0 0 3px;max-width:none} h1{font-size:15px} .monthnav b{font-size:14px;min-width:0}
   main{max-width:none;padding:0}
@@ -288,6 +289,7 @@ table.roster{border-collapse:separate;border-spacing:0;width:max-content;min-wid
   <div class="acts"><button class="big b-save" data-close data-en="Got it">我知道了</button></div>
 </div></div>
 <div class="toast" id="toast"></div>
+<div class="views" id="views"></div>
 
 <script id="core">
 // ===== 核心規則（不碰 DOM，可單獨測試）=====
@@ -973,13 +975,17 @@ function applyLang(){
   document.querySelectorAll('[data-en-ph]').forEach(e=>e.placeholder=T(e.dataset.zhPh,e.dataset.enPh));
   document.querySelectorAll('[data-en-title]').forEach(e=>e.title=T(e.dataset.zhTitle,e.dataset.enTitle));
   $('btnLang').textContent=T('🌐 English','🌐 中文');
-  renderLegend(); renderPop(); renderEnvWarn();
+  renderLegend(); renderPop(); renderEnvWarn(); renderViews();
   if(ctx) render();
 }
 $('btnLang').onclick=()=>{
   LANG=LANG==='en'?'zh':'en'; ls.set('roster-lang',LANG);
   pop.style.display='none'; applyLang();
 };
+// 瀏覽次數：打開網頁算一次（換月份不重算）
+let views=0;
+const renderViews=()=>{ if(!views) return; $('views').textContent=T(`👁 瀏覽 ${views.toLocaleString()} 次`,`👁 ${views.toLocaleString()} views`); $('views').style.display='block'; };
+getJSON(`${API}?action=hit`).then(r=>{ if(r.ok&&r.views){ views=r.views; renderViews(); } }).catch(()=>{});
 applyLang();
 loadMonth();
 </script>
