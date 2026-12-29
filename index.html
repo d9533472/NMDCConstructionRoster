@@ -236,7 +236,8 @@ table.roster{border-collapse:separate;border-spacing:0;width:max-content;min-wid
   <div id="shTimeRow"><label data-en="Time">時段</label><div style="display:flex;gap:8px;align-items:center"><select id="inShFrom"></select><span>–</span><select id="inShTo"></select></div></div>
   <div id="shLabelRow"><label data-en="Text shown in the cell">格子上顯示的字</label><input id="inShLabel" maxlength="4"></div>
   <label data-en="Name">名稱</label><input id="inShName" maxlength="12" placeholder="例如：中班" data-en-ph="e.g. Mid">
-  <div id="shHoursRow"><label data-en="Working hours (break deducted; over 8 h counts as overtime)">工時（扣掉休息；超過 8 小時算加班）</label><input id="inShHours" type="number" min="0" max="24" step="0.5"></div>
+  <div id="shHoursRow"><label class="chk"><input type="checkbox" id="inShRest"> <span data-en="1-hour break in the middle (not counted as working time)">中間休息 1 小時（不算工時）</span></label>
+  <div class="sub" id="shHoursInfo" style="margin-top:6px"></div></div>
   <label data-en="Color">顏色</label><input id="inShColor" type="color" style="height:40px;padding:4px">
   <div class="acts"><button class="b-del" id="btnShDel" data-en="🗑 Delete">🗑 刪除</button><button data-close data-en="Cancel">取消</button><button class="big b-save" id="btnShOk" data-en="OK">確定</button></div>
 </div></div>
@@ -254,21 +255,22 @@ const pad=n=>String(n).padStart(2,'0');
 let LANG='zh'; try{ if(localStorage.getItem('roster-lang')==='en') LANG='en'; }catch(e){}
 const T=(zh,en)=>LANG==='en'?en:zh;
 const SHIFTS={
-  A:{label:'07–19',name:'白班 12h',en:'Day 12h',  hours:12,wdOT:4,cover:['e','m','l'],from:7,to:19},
-  E:{label:'07–17',name:'早到',    en:'Early',    hours:9, wdOT:1,cover:['e','m'],from:7,to:17},
-  B:{label:'08–17',name:'正常班',  en:'Regular',  hours:8, wdOT:0,cover:['m'],from:8,to:17},
-  L:{label:'08–19',name:'晚走',    en:'Late',     hours:10,wdOT:2,cover:['m','l'],from:8,to:19},
-  N:{label:'19–07',name:'晚班 12h',en:'Night 12h',hours:12,wdOT:4,cover:['n'],from:19,to:7},
+  A:{label:'07–19',name:'白班 12h',en:'Day 12h',  hours:12,wdOT:4,cover:['e','m','l'],from:7,to:19,rest:false},
+  E:{label:'07–17',name:'早到',    en:'Early',    hours:9, wdOT:1,cover:['e','m'],from:7,to:17,rest:true},
+  B:{label:'08–17',name:'正常班',  en:'Regular',  hours:8, wdOT:0,cover:['m'],from:8,to:17,rest:true},
+  L:{label:'08–19',name:'晚走',    en:'Late',     hours:10,wdOT:2,cover:['m','l'],from:8,to:19,rest:true},
+  N:{label:'19–07',name:'晚班 12h',en:'Night 12h',hours:12,wdOT:4,cover:['n'],from:19,to:7,rest:false},
   O:{label:'休',   name:'休假',    en:'Day off',  hours:0, wdOT:0,cover:[],labelEn:'Off'}
 };
 const shLabel=k=>LANG==='en'&&SHIFTS[k].labelEn||SHIFTS[k].label;
 const shName=k=>T(SHIFTS[k].name,SHIFTS[k].en||SHIFTS[k].name);
 // 班別設定（全月份共用，跟名單一起存檔）：edit 改原有班別、custom 自己新增的班別（off＝已刪除，舊資料照樣顯示）
 const BASE_SH=JSON.parse(JSON.stringify(SHIFTS));
-const DEF_CUSTOM=[{k:'M',from:13,to:22,name:'中班',hours:8,color:'#8b5cf6'}];
-// 時段涵蓋：整段都在班內才算（19–07 跨夜）；工時超過 8 小時的部分算加班
+const DEF_CUSTOM=[{k:'M',from:13,to:22,name:'中班',rest:true,color:'#8b5cf6'}];
+// 時段涵蓋：整段都在班內才算（19–07 跨夜）；工時＝時數（中間休息再扣 1 小時），超過 8 小時的部分算加班
 const PERIODS={e:[7,8],m:[8,17],l:[17,19],n:[19,31]};
 const coverOf=(f,t)=>{if(t<=f)t+=24;return Object.keys(PERIODS).filter(k=>f<=PERIODS[k][0]&&t>=PERIODS[k][1]);};
+const hoursOf=(f,t,rest)=>(t<=f?t+24:t)-f-(rest?1:0);
 const activeKeys=()=>Object.keys(SHIFTS).filter(k=>!SHIFTS[k].off);
 function applyShifts(cfg){
   cfg=cfg||{};
@@ -277,7 +279,7 @@ function applyShifts(cfg){
   (cfg.custom||DEF_CUSTOM).forEach(x=>SHIFTS[x.k]={...x,custom:true});
   SHIFTS.O={...BASE_SH.O};
   Object.entries(cfg.edit||{}).forEach(([k,v])=>{ if(!SHIFTS[k]) return; Object.assign(SHIFTS[k],v); if(v.name) SHIFTS[k].en=v.name; if(v.label) delete SHIFTS[k].labelEn; });
-  Object.entries(SHIFTS).forEach(([k,x])=>{ if(k==='O') return; x.label=`${pad(x.from)}–${pad(x.to)}`; x.cover=coverOf(x.from,x.to); x.wdOT=Math.max(0,x.hours-8); });
+  Object.entries(SHIFTS).forEach(([k,x])=>{ if(k==='O') return; x.label=`${pad(x.from)}–${pad(x.to)}`; x.cover=coverOf(x.from,x.to); x.hours=hoursOf(x.from,x.to,x.rest); x.wdOT=Math.max(0,x.hours-8); });
 }
 const NEED={e:1,m:2,l:1,n:1};
 const NEED_LBL={e:'07–08',m:'08–17',l:'17–19',n:'19–07'};
@@ -701,22 +703,23 @@ const baseColor=k=>toHex(getComputedStyle(document.documentElement).getPropertyV
 const ensureShCfg=()=>PCFG.shifts||(PCFG.shifts={edit:{},custom:JSON.parse(JSON.stringify(DEF_CUSTOM))});
 function renderShList(){
   $('shList').innerHTML=activeKeys().map(k=>{const x=SHIFTS[k];
-    const info=k==='O'?'':T(`${x.hours} 小時`,`${x.hours} h`)+(x.wdOT?T(`（平日加班 ${x.wdOT} 小時）`,` (${x.wdOT} h weekday OT)`):'');
+    const info=k==='O'?'':T(`${x.hours} 小時${x.rest?'・中間休息 1 小時':''}`,`${x.hours} h${x.rest?' · 1 h break':''}`)+(x.wdOT?T(`（平日加班 ${x.wdOT} 小時）`,` (${x.wdOT} h weekday OT)`):'');
     return `<li><span style="min-width:62px">${chip(k)}</span><div class="meta"><b>${esc(shName(k))}</b><small>${info}</small></div><button data-k="${k}">${T('✎ 修改','✎ Edit')}</button></li>`;}).join('');
 }
 $('btnShift').onclick=()=>{renderShList();$('mShift').classList.add('on');};
 $('shList').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)openShEdit(b.dataset.k);});
 $('btnShAdd').onclick=()=>openShEdit(null);
-function autoHours(){let f=+$('inShFrom').value,t=+$('inShTo').value;if(t<=f)t+=24;const sp=t-f;$('inShHours').value=sp>=9?sp-1:sp;}
-$('inShFrom').onchange=autoHours; $('inShTo').onchange=autoHours;
+function autoHours(){const h=hoursOf(+$('inShFrom').value,+$('inShTo').value,$('inShRest').checked),ot=Math.max(0,h-8);
+  $('shHoursInfo').textContent=T(`工時 ${h} 小時`+(ot?`，平日加班 ${ot} 小時`:'，沒有加班'),`${h} working hours`+(ot?`, ${ot} h weekday OT`:', no overtime'));}
+$('inShFrom').onchange=autoHours; $('inShTo').onchange=autoHours; $('inShRest').onchange=autoHours;
 function openShEdit(k){
-  shEditK=k; const x=k?SHIFTS[k]:{from:13,to:22,hours:8,name:''}, isO=k==='O';
+  shEditK=k; const x=k?SHIFTS[k]:{from:13,to:22,rest:true,name:''}, isO=k==='O';
   const opts=Array.from({length:24},(_,h)=>`<option value="${h}">${pad(h)}:00</option>`).join('');
   $('inShFrom').innerHTML=opts; $('inShTo').innerHTML=opts;
   $('shEditTitle').textContent=k?T('✎ 修改班別','✎ Edit shift'):T('＋ 新增班別','＋ Add shift');
   $('shTimeRow').style.display=$('shHoursRow').style.display=isO?'none':'';
   $('shLabelRow').style.display=isO?'':'none';
-  if(isO) $('inShLabel').value=x.label; else {$('inShFrom').value=x.from;$('inShTo').value=x.to;$('inShHours').value=x.hours;}
+  if(isO) $('inShLabel').value=x.label; else {$('inShFrom').value=x.from;$('inShTo').value=x.to;$('inShRest').checked=!!x.rest;autoHours();}
   $('inShName').value=x.name;
   $('inShColor').value=k?(x.color||baseColor(k)):'#8b5cf6';
   $('btnShDel').style.display=k&&x.custom?'':'none';
@@ -727,7 +730,7 @@ $('btnShOk').onclick=()=>{
   const cfg=ensureShCfg(), k=shEditK, isO=k==='O', v={name,color:$('inShColor').value.toLowerCase()};
   if(isO){ v.label=$('inShLabel').value.trim().slice(0,4); if(!v.label){$('inShLabel').focus();return;} }
   else {
-    v.from=+$('inShFrom').value; v.to=+$('inShTo').value; v.hours=Math.max(0,Math.min(24,+$('inShHours').value||0));
+    v.from=+$('inShFrom').value; v.to=+$('inShTo').value; v.rest=$('inShRest').checked;
     if(v.from===v.to){toast(T('開始和結束時間不能一樣','Start and end time cannot be the same'));return;}
     const lb=`${pad(v.from)}–${pad(v.to)}`, dup=activeKeys().find(x=>x!==k&&SHIFTS[x].label===lb);
     if(dup){toast(T(`已經有 ${lb} 這個時段（${SHIFTS[dup].name}）`,`${lb} already exists (${shName(dup)})`));return;}
@@ -736,7 +739,7 @@ $('btnShOk').onclick=()=>{
   else if(SHIFTS[k].custom) Object.assign(cfg.custom.find(x=>x.k===k),v);
   else {   // 原有班別只記跟預設不同的部分
     const b=BASE_SH[k], d={};
-    ['name','label','from','to','hours'].forEach(f=>{ if(f in v&&v[f]!==b[f]) d[f]=v[f]; });
+    ['name','label','from','to','rest'].forEach(f=>{ if(f in v&&v[f]!==b[f]) d[f]=v[f]; });
     if(v.color!==baseColor(k)) d.color=v.color;
     if(Object.keys(d).length) cfg.edit[k]=d; else delete cfg.edit[k];
   }
