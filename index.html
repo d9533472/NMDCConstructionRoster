@@ -119,6 +119,39 @@ table.roster{border-collapse:separate;border-spacing:0;width:max-content;min-wid
 .roster tr.dropT td{box-shadow:inset 0 3px var(--accent)}
 .roster tr.dropB td{box-shadow:inset 0 -3px var(--accent)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:14px;display:none;z-index:70}
+.dlg.wide{width:min(900px,100%)}
+.ppbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.ppbar select{width:auto;min-width:200px}
+.ppview{background:#9aa1ad;border-radius:10px;padding:12px;overflow:hidden}
+.ppscale{transform-origin:top left}
+#ppStage{position:fixed;left:-10000px;top:0}
+.pp{--off:#e8eaee;--offInk:#8a909b;--TX:#dbeafe;--TXink:#1e40af;--TC:#fde7c7;--TCink:#9a4a06;
+  width:794px;height:1123px;background:#fff;color:#1d2330;padding:48px 42px;box-sizing:border-box;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC","Segoe UI",sans-serif;display:flex;flex-direction:column}
+.pp .top{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:3px solid #1d2330;padding-bottom:8px}
+.pp h1{margin:0;font-size:25px}
+.pp .meta{color:#6b7280;font-size:12px;margin-top:2px}
+.pp .who{font-size:30px;font-weight:800;text-align:right}
+.pp .who small{font-size:14px;font-weight:600;color:#6b7280;margin-left:8px}
+.pp .stag{font-size:13px;vertical-align:5px}
+.pp table{width:100%;border-collapse:collapse;margin-top:14px;table-layout:fixed}
+.pp th{font-size:13px;padding:6px 0;background:#f1f3f7;border:1px solid #c9ced6}
+.pp th.we{color:#c0262d}
+.pp td{border:1px solid #c9ced6;height:118px;vertical-align:top;padding:5px}
+.pp td.out{background:#fafbfc}
+.pp td.we{background:#f6f7fa}
+.pp td.hol{background:#fff1f1}
+.pp .d{font-size:15px;font-weight:700}
+.pp td.we .d,.pp td.hol .d{color:#c0262d}
+.pp .hn{font-size:10px;color:#c0262d;margin-left:4px;font-weight:600}
+.pp td .chip{display:flex;width:100%;height:auto;margin-top:8px;font-size:17px;font-weight:800;padding:7px 0;border-radius:6px}
+.pp .snm{display:block;text-align:center;font-size:10px;color:#6b7280;margin-top:3px}
+.pp .sum{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:14px}
+.pp .sum div{border:1px solid #c9ced6;border-radius:8px;padding:8px 4px;text-align:center}
+.pp .sum b{display:block;font-size:20px}
+.pp .sum span{font-size:11px;color:#6b7280}
+.pp .lg{margin-top:12px;font-size:12px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.pp .lg .chip{font-size:11px;height:20px;vertical-align:middle}
+.pp .foot{margin-top:auto;font-size:10px;color:#9aa1ad;display:flex;justify-content:space-between}
 @page{size:A4 landscape;margin:7mm}
 @media print{
   :root,:root[data-theme="dark"],:root:not([data-theme="light"]){
@@ -174,6 +207,7 @@ table.roster{border-collapse:separate;border-spacing:0;width:max-content;min-wid
   <button id="btnHist" data-en="🕘 History">🕘 版本紀錄</button>
   <button id="btnAdd" data-en="👤 Add staff">👤 新增人員</button>
   <button id="btnShift" data-en="⚙ Shift settings">⚙ 班別設定</button>
+  <button id="btnPersonal" data-en="📄 Personal roster (PDF)">📄 個人班表（PDF）</button>
   <span class="sp"></span>
   <button id="btnCsv" data-en="⬇ Export Excel (CSV)">⬇ 匯出 Excel (CSV)</button>
   <button onclick="window.print()" data-en="🖨 Print">🖨 列印</button>
@@ -185,7 +219,7 @@ table.roster{border-collapse:separate;border-spacing:0;width:max-content;min-wid
   </div>
   <div class="card">
     <div class="wrap"><table class="roster" id="roster"></table></div>
-    <div class="sub noprint" style="margin-top:8px" data-en="Click a person's cell to change the shift; click a date to set or unset a public holiday. Drag a name (⠿) up or down to reorder; click a name to rename, change site, or remove. Use &quot;⚙ Shift settings&quot; to add or edit shift times. Taiwanese staff working a 7th day in a row are outlined in red. Changes are only kept (and visible to others) after you press &quot;💾 Save&quot;. Changed but unsaved cells are outlined in yellow.">點人員的格子可以改班別，點日期可以設定或取消國定假日。按住名字（⠿）上下拖移可以調整順序，點名字可以改名、換工區或移除。按「⚙ 班別設定」可以新增或修改上班時段。台灣籍連續上班第 7 天起會用紅框標出來。改完要按「💾 存檔」才會存起來，其他人才看得到。改過還沒存的格子會用黃框標出來。</div>
+    <div class="sub noprint" style="margin-top:8px" data-en="Click a person's cell to change the shift; click a date to set or unset a public holiday. Drag a name (⠿) up or down to reorder; click a name to rename, change site, or remove. Use &quot;⚙ Shift settings&quot; to add or edit shift times, and &quot;📄 Personal roster (PDF)&quot; to export one person's month. Taiwanese staff working a 7th day in a row are outlined in red. Changes are only kept (and visible to others) after you press &quot;💾 Save&quot;. Changed but unsaved cells are outlined in yellow.">點人員的格子可以改班別，點日期可以設定或取消國定假日。按住名字（⠿）上下拖移可以調整順序，點名字可以改名、換工區或移除。按「⚙ 班別設定」可以新增或修改上班時段，按「📄 個人班表（PDF）」可以選一個人輸出他這個月的班表。台灣籍連續上班第 7 天起會用紅框標出來。改完要按「💾 存檔」才會存起來，其他人才看得到。改過還沒存的格子會用黃框標出來。</div>
   </div>
   <div class="card">
     <h2 data-en="Hours &amp; Overtime per Person">每人工時與加班時數</h2>
@@ -241,6 +275,13 @@ table.roster{border-collapse:separate;border-spacing:0;width:max-content;min-wid
   <label data-en="Color">顏色</label><input id="inShColor" type="color" style="height:40px;padding:4px">
   <div class="acts"><button class="b-del" id="btnShDel" data-en="🗑 Delete">🗑 刪除</button><button data-close data-en="Cancel">取消</button><button class="big b-save" id="btnShOk" data-en="OK">確定</button></div>
 </div></div>
+<div class="modal" id="mPersonal"><div class="dlg wide">
+  <h3 data-en="📄 Personal roster">📄 個人班表</h3>
+  <div class="ppbar"><select id="inPP"></select><span style="flex:1"></span><button data-close data-en="Close">關閉</button><button class="big b-save" id="btnPPDl" data-en="⬇ Download PDF">⬇ 下載 PDF</button></div>
+  <div class="banner info" id="ppNote"></div>
+  <div class="ppview" id="ppView"><div class="ppscale" id="ppScale"></div></div>
+</div></div>
+<div id="ppStage"></div>
 <div class="modal" id="mWarn"><div class="dlg" style="border-top:6px solid var(--bad)">
   <h3 style="color:var(--bad)" data-en="⚠️ ENV roster not ready">⚠️ 環保尚未排班</h3>
   <div id="warnMsg" style="line-height:1.7"></div>
@@ -752,6 +793,66 @@ $('btnShDel').onclick=()=>{
     `Delete "${SHIFTS[k].label} ${shName(k)}"?\n\nIt can no longer be picked; cells already using it are kept${n?` (${n} this month)`:''}. Takes effect after you press "💾 Save".`))) return;
   ensureShCfg().custom.find(x=>x.k===k).off=true;
   applyShifts(PCFG.shifts); $('mShEdit').classList.remove('on'); renderShList(); render();
+};
+// --- 個人班表（A4 直式一頁，下載 PDF）---
+const holName=(c,d)=>FIXED_HOL[`${pad(c.m)}-${pad(d)}`];
+function personalPage(p){
+  const c=ctx, a=S[p.id], st=SITES.find(x=>x.k===siteOf(p.id)), s=personStats(S,c,p);
+  const wds=[1,2,3,4,5,6,0], first=(dow(c,1)+6)%7;
+  let cal=`<table><thead><tr>${wds.map(w=>`<th class="${w===0||w===6?'we':''}">${wdName(w)}</th>`).join('')}</tr></thead><tbody>`;
+  for(let d=1-first;d<=c.nd;){
+    cal+='<tr>';
+    for(let i=0;i<7;i++,d++){
+      if(d<1||d>c.nd){cal+='<td class="out"></td>';continue;}
+      const cls=isHol(c,d)?'hol':(isRest(c,d)?'we':''), k=a[d];
+      cal+=`<td class="${cls}"><span class="d">${d}</span>${isHol(c,d)?`<span class="hn">${esc(T(holName(c,d)||'國定假日','Holiday'))}</span>`:''}${chip(k)}<span class="snm">${esc(shName(k))}</span></td>`;
+    }
+    cal+='</tr>';
+  }
+  cal+='</tbody></table>';
+  const used=activeKeys().filter(k=>a.slice(1).includes(k)).concat(Object.keys(SHIFTS).filter(k=>SHIFTS[k].off&&a.slice(1).includes(k)));
+  const meta2=meta.version?T(`版本 v${meta.version}・${fmtT(meta.savedAt)}${meta.savedBy?' 由 '+meta.savedBy+' 存檔':''}`,`Version v${meta.version} · saved ${fmtT(meta.savedAt)}${meta.savedBy?' by '+meta.savedBy:''}`):'';
+  const now=new Date(), nowS=`${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const box=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`;
+  return `<div class="pp">
+    <div class="top"><div><h1>${T('施工組班表','Construction Team Roster')}　${ymLabel(c.y,c.m)}</h1><div class="meta">${esc(meta2)}</div></div>
+      <div class="who"><span class="stag site-${st.k}">${T(st.zh,st.en)}</span>${esc(p.name)}<small>${p.nat==='TW'?T('台灣籍','Taiwanese'):T('外籍','Foreign')}</small></div></div>
+    ${cal}
+    <div class="sum">${box(s.work,T('上班天數','Work days'))}${box(s.off,T('休假天數','Days off'))}${box(s.normal,T('正常工時','Regular hrs'))}${box(s.otWd,T('平日加班','Weekday OT'))}${box(s.otRest,T('休息日／國定加班','Rest day/Holiday OT'))}${box(s.total,T('總工時','Total hrs'))}</div>
+    <div class="lg">${T('本月班別：','Shifts this month:')}${used.map(k=>`<span>${chip(k)} ${esc(shName(k))}</span>`).join('')}</div>
+    <div class="foot"><span>${T('NMDC 施工組','NMDC Construction Team')}</span><span>${T('列印時間','Printed')} ${nowS}</span></div>
+  </div>`;
+}
+function renderPersonal(){
+  const p=ROS.find(x=>x.id===$('inPP').value); if(!p) return;
+  $('ppScale').innerHTML=personalPage(p);
+  const w=$('ppView').clientWidth-24, sc=Math.min(1,w/794);
+  $('ppScale').style.transform=`scale(${sc})`; $('ppView').style.height=(1123*sc+24)+'px';
+}
+$('btnPersonal').onclick=()=>{
+  const last=$('inPP').value;
+  $('inPP').innerHTML=ROS.map(p=>{const st=SITES.find(x=>x.k===siteOf(p.id));return `<option value="${p.id}">${T(st.tag,st.tagEn)}｜${esc(p.name)}</option>`;}).join('');
+  if(ROS.some(p=>p.id===last)) $('inPP').value=last;
+  $('ppNote').innerHTML=isDirty()?T('⚠️ 這個月有未存檔的修改，個人班表會照畫面上目前的內容輸出。','⚠️ This month has unsaved changes; the personal roster uses what is currently on screen.'):'';
+  $('mPersonal').classList.add('on'); renderPersonal();
+};
+$('inPP').onchange=renderPersonal;
+window.addEventListener('resize',()=>{if($('mPersonal').classList.contains('on'))renderPersonal();});
+const loadJs=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>no(new Error('load '+src));document.head.appendChild(e);});
+$('btnPPDl').onclick=async()=>{
+  const p=ROS.find(x=>x.id===$('inPP').value); if(!p) return;
+  const btn=$('btnPPDl'), lbl=btn.innerHTML; btn.disabled=true; btn.textContent=T('產生中…','Generating…');
+  try{
+    await loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    $('ppStage').innerHTML=personalPage(p);   // 用沒縮放的那份截圖
+    const cv=await html2canvas($('ppStage').firstElementChild,{scale:2,backgroundColor:'#ffffff'});
+    const pdf=new jspdf.jsPDF({orientation:'p',unit:'mm',format:'a4'});
+    pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,297);
+    pdf.save(`${T('個人班表','Roster')}_${p.name.replace(/[\\/:*?"<>|]/g,'_')}_${ctx.key}.pdf`);
+    $('ppStage').innerHTML='';
+  }catch(e){ toast(T('⚠️ PDF 產生失敗：','⚠️ PDF failed: ')+e.message); }
+  btn.disabled=false; btn.innerHTML=lbl;
 };
 // --- 拖移名字調整順序（全月份共用） ---
 let dragId=null;
