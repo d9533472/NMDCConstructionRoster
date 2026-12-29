@@ -13,18 +13,21 @@
   --N:#3b4a9c; --Nink:#ffffff; --off:#e8eaee; --offInk:#8a909b;
   --ok:#15803d; --okBg:#e8f6ec; --bad:#b91c1c; --badBg:#fdecec; --warnBg:#fff7e0; --warn:#92580b;
   --auto:#7c3aed; --save:#16a34a;
+  --TX:#dbeafe; --TXink:#1e40af; --TC:#fde7c7; --TCink:#9a4a06;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#12151b; --card:#1b1f27; --ink:#e7e9ee; --muted:#9aa1ad; --line:#2c323d;
     --we:#20252e; --hol:#2c1a1c; --holInk:#ff8a8f;
     --off:#262b34; --offInk:#7d8592; --okBg:#173022; --ok:#6ee7a0; --badBg:#3a1a1a; --bad:#ff9a9a; --warnBg:#33290f; --warn:#f5c060;
+    --TX:#1e2d4d; --TXink:#a9c6ff; --TC:#3d2a14; --TCink:#ffc27a;
   }
 }
 :root[data-theme="dark"]{
   --bg:#12151b; --card:#1b1f27; --ink:#e7e9ee; --muted:#9aa1ad; --line:#2c323d;
   --we:#20252e; --hol:#2c1a1c; --holInk:#ff8a8f;
   --off:#262b34; --offInk:#7d8592; --okBg:#173022; --ok:#6ee7a0; --badBg:#3a1a1a; --bad:#ff9a9a; --warnBg:#33290f; --warn:#f5c060;
+    --TX:#1e2d4d; --TXink:#a9c6ff; --TC:#3d2a14; --TCink:#ffc27a;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC","Segoe UI",sans-serif;font-size:14px}
@@ -63,6 +66,9 @@ table.roster{border-collapse:separate;border-spacing:0;width:max-content;min-wid
 .roster thead th.day:hover{outline:2px solid var(--accent);outline-offset:-2px}
 .roster .nm{position:sticky;left:34px;background:var(--card);z-index:3;text-align:left;padding:4px 10px;min-width:126px}
 .roster .site{position:sticky;left:0;background:var(--card);z-index:3;width:34px;min-width:34px;padding:4px 2px;font-weight:700;font-size:14px;letter-spacing:1px;line-height:1.1;writing-mode:vertical-rl;text-orientation:upright}
+.roster td.site-TX{background:var(--TX);color:var(--TXink)} .roster td.site-TC{background:var(--TC);color:var(--TCink)}
+.stag{display:inline-block;font-size:12px;font-weight:700;padding:1px 6px;border-radius:5px;margin-right:6px;vertical-align:1px}
+.stag.site-TX{background:var(--TX);color:var(--TXink)} .stag.site-TC{background:var(--TC);color:var(--TCink)}
 .roster thead th.site{z-index:4;font-size:12px;letter-spacing:0;writing-mode:horizontal-tb}
 .roster td.pname{cursor:pointer}
 .roster td.pname:hover{outline:2px solid var(--accent);outline-offset:-2px}
@@ -117,6 +123,7 @@ table.roster{border-collapse:separate;border-spacing:0;width:max-content;min-wid
     --bg:#fff; --card:#fff; --ink:#1d2330; --muted:#6b7280; --line:#c9ced6;
     --we:#eef0f4; --hol:#fde8e8; --holInk:#c0262d;
     --off:#e8eaee; --offInk:#8a909b; --ok:#15803d; --okBg:#e8f6ec; --bad:#b91c1c; --badBg:#fdecec; --warnBg:#fff7e0; --warn:#92580b;
+    --TX:#dbeafe; --TXink:#1e40af; --TC:#fde7c7; --TCink:#9a4a06;
   }
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .toolbar,.pop,.noprint,.monthnav button,.status,.banner,.modal,.toast{display:none!important}
@@ -279,7 +286,7 @@ const neLateEx=(c,d)=>NE_LATE_OK.includes(ds(c,d));
 PEOPLE.forEach(p=>p.defName=p.name);
 // 名單設定（全月份共用，跟名字一起存檔）：order 顯示順序、custom 網頁上新增的人、removed {id: 從哪個月起不顯示}
 // site {id: 'TX'|'TC'}：工區，沒設定的算通霄
-const SITES=[{k:'TX',zh:'通霄工區',en:'Tongxiao'},{k:'TC',zh:'台中工區',en:'Taichung'}];
+const SITES=[{k:'TX',zh:'通霄',en:'Tongxiao',tag:'霄',tagEn:'TX'},{k:'TC',zh:'台中',en:'Taichung',tag:'中',tagEn:'TC'}];
 let PCFG={order:[],custom:[],removed:{},site:{}};
 const siteOf=id=>PCFG.site[id]||'TX';
 function applyCfg(cfg){
@@ -565,7 +572,7 @@ function render(){
   ROS.forEach((p,pi)=>{
     const sk=siteOf(p.id), first=pi===0||siteOf(ROS[pi-1].id)!==sk, st=SITES.find(s=>s.k===sk);
     h+=`<tr data-row="${p.id}" data-site="${sk}"${first?' class="sep"':''}>`;
-    if(first) h+=`<td class="site" rowspan="${ROS.filter(x=>siteOf(x.id)===sk).length}">${T(st.zh,st.en)}</td>`;
+    if(first) h+=`<td class="site site-${sk}" rowspan="${ROS.filter(x=>siteOf(x.id)===sk).length}">${T(st.zh,st.en)}</td>`;
     h+=`<td class="nm pname" draggable="true" data-pid="${p.id}" title="${T('點一下改名字或移除，按住拖移調整順序','Click to rename or remove; drag to reorder')}"><span class="drag">⠿</span><b>${esc(p.name)}</b> <span class="sub">${p.nat==='TW'?T('台','TW'):T('外','FW')}</span> <span class="sub">✎</span></td>`;
     for(let d=1;d<=c.nd;d++){
       const chg=saved&&saved.cells[p.id]&&saved.cells[p.id][d]!==S[p.id][d];
@@ -580,7 +587,8 @@ function render(){
   const dd=n=>T(`${n} 天`,`${n} d`);
   let t='<thead><tr>'+heads.map(x=>`<th>${x}</th>`).join('')+'</tr></thead><tbody>';
   ROS.forEach(p=>{const s=personStats(S,c,p);
-    t+=`<tr><td><b>${esc(p.name)}</b> <span class="sub">${p.nat==='TW'?T('台灣籍','Taiwanese'):T('外籍','Foreign')}</span></td><td>${s.work}</td><td>${s.off}</td><td>${s.normal}</td><td>${s.otWd}</td><td>${s.otRest}</td><td class="ot">${s.ot}</td><td>${s.total}</td><td>${dd(c.prevStreak[p.id]||0)}</td><td class="${p.nat==='TW'&&s.maxRun>=7?'badc':''}">${dd(s.maxRun)}</td></tr>`;});
+    const st=SITES.find(x=>x.k===siteOf(p.id));
+    t+=`<tr><td><span class="stag site-${st.k}">${T(st.tag,st.tagEn)}</span><b>${esc(p.name)}</b> <span class="sub">${p.nat==='TW'?T('台灣籍','Taiwanese'):T('外籍','Foreign')}</span></td><td>${s.work}</td><td>${s.off}</td><td>${s.normal}</td><td>${s.otWd}</td><td>${s.otRest}</td><td class="ot">${s.ot}</td><td>${s.total}</td><td>${dd(c.prevStreak[p.id]||0)}</td><td class="${p.nat==='TW'&&s.maxRun>=7?'badc':''}">${dd(s.maxRun)}</td></tr>`;});
   $('stats').innerHTML=t+'</tbody>';
 }
 
