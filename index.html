@@ -80,6 +80,8 @@ table.roster{border-collapse:separate;border-spacing:0;width:max-content;min-wid
 .roster td.cell{cursor:pointer;width:40px}
 .roster td.cell:hover .chip{outline:2px solid var(--accent)}
 .roster td.chg .chip{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--warn)}
+.roster td.r7{box-shadow:inset 0 0 0 2px var(--bad)}
+.roster td.r7.chg .chip{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--warn)}
 .roster tr.ref td{font-size:12px;color:var(--muted)}
 .roster tr.cov td{font-size:11px;padding:2px}
 .okc{color:var(--ok)} .badc{color:var(--bad);font-weight:700}
@@ -147,6 +149,7 @@ table.roster{border-collapse:separate;border-spacing:0;width:max-content;min-wid
   .roster td.cell{width:auto}
   .roster .chip{min-width:0;width:100%;height:14px;padding:0;border-radius:2px;font-size:7px;letter-spacing:-.3px}
   .roster td.chg .chip{box-shadow:none}
+  .roster td.r7{box-shadow:inset 0 0 0 1px var(--bad)}
   .roster tr.cov td{font-size:8px;padding:0}
   .stats{min-width:0;font-size:9px;break-inside:avoid}
   .stats th,.stats td{padding:2px 5px}
@@ -170,6 +173,7 @@ table.roster{border-collapse:separate;border-spacing:0;width:max-content;min-wid
   <button id="btnDiscard" disabled data-en="↶ Discard changes">↶ 放棄修改</button>
   <button id="btnHist" data-en="🕘 History">🕘 版本紀錄</button>
   <button id="btnAdd" data-en="👤 Add staff">👤 新增人員</button>
+  <button id="btnShift" data-en="⚙ Shift settings">⚙ 班別設定</button>
   <span class="sp"></span>
   <button id="btnCsv" data-en="⬇ Export Excel (CSV)">⬇ 匯出 Excel (CSV)</button>
   <button onclick="window.print()" data-en="🖨 Print">🖨 列印</button>
@@ -181,7 +185,7 @@ table.roster{border-collapse:separate;border-spacing:0;width:max-content;min-wid
   </div>
   <div class="card">
     <div class="wrap"><table class="roster" id="roster"></table></div>
-    <div class="sub noprint" style="margin-top:8px" data-en="Click a person's cell to change the shift; click a date to set or unset a public holiday. Drag a name (⠿) up or down to reorder; click a name to rename, change site, or remove. Changes are only kept (and visible to others) after you press &quot;💾 Save&quot;. Changed but unsaved cells are outlined in yellow.">點人員的格子可以改班別，點日期可以設定或取消國定假日。按住名字（⠿）上下拖移可以調整順序，點名字可以改名、換工區或移除。改完要按「💾 存檔」才會存起來，其他人才看得到。改過還沒存的格子會用黃框標出來。</div>
+    <div class="sub noprint" style="margin-top:8px" data-en="Click a person's cell to change the shift; click a date to set or unset a public holiday. Drag a name (⠿) up or down to reorder; click a name to rename, change site, or remove. Use &quot;⚙ Shift settings&quot; to add or edit shift times. Taiwanese staff working a 7th day in a row are outlined in red. Changes are only kept (and visible to others) after you press &quot;💾 Save&quot;. Changed but unsaved cells are outlined in yellow.">點人員的格子可以改班別，點日期可以設定或取消國定假日。按住名字（⠿）上下拖移可以調整順序，點名字可以改名、換工區或移除。按「⚙ 班別設定」可以新增或修改上班時段。台灣籍連續上班第 7 天起會用紅框標出來。改完要按「💾 存檔」才會存起來，其他人才看得到。改過還沒存的格子會用黃框標出來。</div>
   </div>
   <div class="card">
     <h2 data-en="Hours &amp; Overtime per Person">每人工時與加班時數</h2>
@@ -221,6 +225,21 @@ table.roster{border-collapse:separate;border-spacing:0;width:max-content;min-wid
   <label class="chk"><input type="checkbox" id="inAddHol" checked> <span data-en="Off on public holidays">國定假日休</span></label>
   <div class="acts"><button data-close data-en="Cancel">取消</button><button class="big b-save" id="btnDoAdd" data-en="Add">新增</button></div>
 </div></div>
+<div class="modal" id="mShift"><div class="dlg">
+  <h3 data-en="⚙ Shift settings">⚙ 班別設定</h3>
+  <div class="sub" data-en="Add or edit shift times. Settings apply to every month; press &quot;💾 Save&quot; afterwards to keep them.">新增或修改上班時段，所有月份共用。改完要按「💾 存檔」才會存起來。</div>
+  <ul class="vlist" id="shList"></ul>
+  <div class="acts"><button id="btnShAdd" style="margin-right:auto" data-en="＋ Add shift">＋ 新增班別</button><button data-close data-en="Close">關閉</button></div>
+</div></div>
+<div class="modal" id="mShEdit"><div class="dlg">
+  <h3 id="shEditTitle"></h3>
+  <div id="shTimeRow"><label data-en="Time">時段</label><div style="display:flex;gap:8px;align-items:center"><select id="inShFrom"></select><span>–</span><select id="inShTo"></select></div></div>
+  <div id="shLabelRow"><label data-en="Text shown in the cell">格子上顯示的字</label><input id="inShLabel" maxlength="4"></div>
+  <label data-en="Name">名稱</label><input id="inShName" maxlength="12" placeholder="例如：中班" data-en-ph="e.g. Mid">
+  <div id="shHoursRow"><label data-en="Working hours (break deducted; over 8 h counts as overtime)">工時（扣掉休息；超過 8 小時算加班）</label><input id="inShHours" type="number" min="0" max="24" step="0.5"></div>
+  <label data-en="Color">顏色</label><input id="inShColor" type="color" style="height:40px;padding:4px">
+  <div class="acts"><button class="b-del" id="btnShDel" data-en="🗑 Delete">🗑 刪除</button><button data-close data-en="Cancel">取消</button><button class="big b-save" id="btnShOk" data-en="OK">確定</button></div>
+</div></div>
 <div class="modal" id="mWarn"><div class="dlg" style="border-top:6px solid var(--bad)">
   <h3 style="color:var(--bad)" data-en="⚠️ ENV roster not ready">⚠️ 環保尚未排班</h3>
   <div id="warnMsg" style="line-height:1.7"></div>
@@ -231,18 +250,35 @@ table.roster{border-collapse:separate;border-spacing:0;width:max-content;min-wid
 <script id="core">
 // ===== 核心規則（不碰 DOM，可單獨測試）=====
 // 語言：zh／en，右上角按鈕切換，記在瀏覽器
+const pad=n=>String(n).padStart(2,'0');
 let LANG='zh'; try{ if(localStorage.getItem('roster-lang')==='en') LANG='en'; }catch(e){}
 const T=(zh,en)=>LANG==='en'?en:zh;
 const SHIFTS={
-  A:{label:'07–19',name:'白班 12h',en:'Day 12h',  hours:12,wdOT:4,cover:['e','m','l']},
-  E:{label:'07–17',name:'早到',    en:'Early',    hours:9, wdOT:1,cover:['e','m']},
-  B:{label:'08–17',name:'正常班',  en:'Regular',  hours:8, wdOT:0,cover:['m']},
-  L:{label:'08–19',name:'晚走',    en:'Late',     hours:10,wdOT:2,cover:['m','l']},
-  N:{label:'19–07',name:'晚班 12h',en:'Night 12h',hours:12,wdOT:4,cover:['n']},
+  A:{label:'07–19',name:'白班 12h',en:'Day 12h',  hours:12,wdOT:4,cover:['e','m','l'],from:7,to:19},
+  E:{label:'07–17',name:'早到',    en:'Early',    hours:9, wdOT:1,cover:['e','m'],from:7,to:17},
+  B:{label:'08–17',name:'正常班',  en:'Regular',  hours:8, wdOT:0,cover:['m'],from:8,to:17},
+  L:{label:'08–19',name:'晚走',    en:'Late',     hours:10,wdOT:2,cover:['m','l'],from:8,to:19},
+  N:{label:'19–07',name:'晚班 12h',en:'Night 12h',hours:12,wdOT:4,cover:['n'],from:19,to:7},
   O:{label:'休',   name:'休假',    en:'Day off',  hours:0, wdOT:0,cover:[],labelEn:'Off'}
 };
 const shLabel=k=>LANG==='en'&&SHIFTS[k].labelEn||SHIFTS[k].label;
-const shName=k=>T(SHIFTS[k].name,SHIFTS[k].en);
+const shName=k=>T(SHIFTS[k].name,SHIFTS[k].en||SHIFTS[k].name);
+// 班別設定（全月份共用，跟名單一起存檔）：edit 改原有班別、custom 自己新增的班別（off＝已刪除，舊資料照樣顯示）
+const BASE_SH=JSON.parse(JSON.stringify(SHIFTS));
+const DEF_CUSTOM=[{k:'M',from:13,to:22,name:'中班',hours:8,color:'#8b5cf6'}];
+// 時段涵蓋：整段都在班內才算（19–07 跨夜）；工時超過 8 小時的部分算加班
+const PERIODS={e:[7,8],m:[8,17],l:[17,19],n:[19,31]};
+const coverOf=(f,t)=>{if(t<=f)t+=24;return Object.keys(PERIODS).filter(k=>f<=PERIODS[k][0]&&t>=PERIODS[k][1]);};
+const activeKeys=()=>Object.keys(SHIFTS).filter(k=>!SHIFTS[k].off);
+function applyShifts(cfg){
+  cfg=cfg||{};
+  Object.keys(SHIFTS).forEach(k=>delete SHIFTS[k]);
+  Object.entries(BASE_SH).forEach(([k,v])=>{ if(k!=='O') SHIFTS[k]={...v}; });
+  (cfg.custom||DEF_CUSTOM).forEach(x=>SHIFTS[x.k]={...x,custom:true});
+  SHIFTS.O={...BASE_SH.O};
+  Object.entries(cfg.edit||{}).forEach(([k,v])=>{ if(!SHIFTS[k]) return; Object.assign(SHIFTS[k],v); if(v.name) SHIFTS[k].en=v.name; if(v.label) delete SHIFTS[k].labelEn; });
+  Object.entries(SHIFTS).forEach(([k,x])=>{ if(k==='O') return; x.label=`${pad(x.from)}–${pad(x.to)}`; x.cover=coverOf(x.from,x.to); x.wdOT=Math.max(0,x.hours-8); });
+}
 const NEED={e:1,m:2,l:1,n:1};
 const NEED_LBL={e:'07–08',m:'08–17',l:'17–19',n:'19–07'};
 // name 只是預設顯示名稱，可在畫面上改；規則一律跟 id 走
@@ -266,7 +302,6 @@ const FIXED_HOL={'01-01':'元旦','02-28':'和平紀念日','04-04':'兒童節',
 // 2026-12 前無資料時，11/30 的連續上班天數
 const BASE_PREV_STREAK={'2026-12':{hunter:1,becky:1,yoyo:1}};
 
-const pad=n=>String(n).padStart(2,'0');
 function makeCtx(y,m,opt={}){
   const nd=new Date(y,m,0).getDate(), key=`${y}-${pad(m)}`;
   const hol=opt.holidays||Object.keys(FIXED_HOL).filter(k=>+k.slice(0,2)===m&&+k.slice(3)<=nd).map(k=>+k.slice(3));
@@ -289,9 +324,12 @@ PEOPLE.forEach(p=>p.defName=p.name);
 const SITES=[{k:'TX',zh:'通霄',en:'Tongxiao',tag:'霄',tagEn:'TX'},{k:'TC',zh:'台中',en:'Taichung',tag:'中',tagEn:'TC'}];
 let PCFG={order:[],custom:[],removed:{},site:{}};
 const siteOf=id=>PCFG.site[id]||'TX';
+applyShifts();
 function applyCfg(cfg){
   cfg=cfg||{};
   PCFG={order:[...(cfg.order||[])],custom:(cfg.custom||[]).map(x=>({...x})),removed:{...(cfg.removed||{})},site:{...(cfg.site||{})}};
+  if(cfg.shifts) PCFG.shifts=JSON.parse(JSON.stringify(cfg.shifts));
+  applyShifts(PCFG.shifts);
   for(let i=PEOPLE.length-1;i>=0;i--) if(PEOPLE[i].custom) PEOPLE.splice(i,1);
   PCFG.custom.forEach(x=>PEOPLE.push({...x,custom:true,defName:x.name}));
 }
@@ -548,15 +586,16 @@ function renderEnvWarn(){
   $('warnMsg').innerHTML+=T('<br><br>部分班別會先用預設排法。請先跟環保組確認，等 ENV 排好之後重新整理網頁，再確認一次班表。',
     '<br><br>Some shifts will use the default pattern for now. Please check with the ENV team; once ENV is scheduled, refresh this page and review the roster again.');
 }
-const chip=c=>`<span class="chip s-${c}">${shLabel(c)}</span>`;
+const inkFor=hex=>{const n=parseInt(hex.slice(1),16);return ((n>>16)*299+(n>>8&255)*587+(n&255)*114)/1000>150?'#1d2330':'#fff';};
+const chip=c=>{const x=SHIFTS[c];return `<span class="chip s-${c}"${x.color?` style="background:${x.color};color:${inkFor(x.color)}"`:''}>${esc(shLabel(c))}</span>`;};
 function renderLegend(){
-  $('legend').innerHTML=Object.keys(SHIFTS).map(k=>`${chip(k)} <span>${shName(k)}</span>`).join('')
+  $('legend').innerHTML=activeKeys().map(k=>`${chip(k)} <span>${esc(shName(k))}</span>`).join('')
     +`<span class="chip" style="background:var(--we);color:var(--muted)">${T('六日','Sat/Sun')}</span><span class="chip" style="background:var(--hol);color:var(--holInk)">${T('國定','Holiday')}</span>`;
 }
 
 function render(){
   const c=ctx, dirty=isDirty();
-  renderBanner();
+  renderBanner(); renderLegend(); renderPop();
   $('mLabel').textContent=ymLabel(c.y,c.m);
   const st=$('status');
   if(dirty){st.className='status dirty';st.textContent=T('● 有未存檔的修改','● Unsaved changes');}
@@ -574,9 +613,12 @@ function render(){
     h+=`<tr data-row="${p.id}" data-site="${sk}"${first?' class="sep"':''}>`;
     if(first) h+=`<td class="site site-${sk}" rowspan="${ROS.filter(x=>siteOf(x.id)===sk).length}">${T(st.zh,st.en)}</td>`;
     h+=`<td class="nm pname" draggable="true" data-pid="${p.id}" title="${T('點一下改名字或移除，按住拖移調整順序','Click to rename or remove; drag to reorder')}"><span class="drag">⠿</span><b>${esc(p.name)}</b> <span class="sub">${p.nat==='TW'?T('台','TW'):T('外','FW')}</span> <span class="sub">✎</span></td>`;
+    let run=c.prevStreak[p.id]||0;   // 台灣籍連續上班第 7 天起加紅框（外籍不用）
     for(let d=1;d<=c.nd;d++){
       const chg=saved&&saved.cells[p.id]&&saved.cells[p.id][d]!==S[p.id][d];
-      h+=`<td class="cell ${cls(d)} ${chg?'chg':''}" data-p="${p.id}" data-d="${d}">${chip(S[p.id][d])}</td>`;
+      run=S[p.id][d]==='O'?0:run+1;
+      const r7=p.nat==='TW'&&run>=7;
+      h+=`<td class="cell ${cls(d)} ${chg?'chg':''} ${r7?'r7':''}" data-p="${p.id}" data-d="${d}"${r7?` title="${T(`連續上班第 ${run} 天`,`Day ${run} in a row`)}"`:''}>${chip(S[p.id][d])}</td>`;
     }
     h+='</tr>';
   });
@@ -594,7 +636,7 @@ function render(){
 
 // --- 改班 ---
 const pop=$('pop'); let target=null;
-const renderPop=()=>pop.innerHTML=Object.keys(SHIFTS).map(k=>`<button data-s="${k}">${chip(k)}</button>`).join('');
+const renderPop=()=>pop.innerHTML=activeKeys().map(k=>`<button data-s="${k}">${chip(k)}</button>`).join('');
 $('roster').addEventListener('click',e=>{
   const hd=e.target.closest('th[data-hd]');
   if(hd){const d=+hd.dataset.hd;ctx.hol=ctx.hol.includes(d)?ctx.hol.filter(x=>x!==d):[...ctx.hol,d];render();return;}
@@ -637,7 +679,7 @@ $('btnDelP').onclick=()=>{
 // --- 新增人員：從目前月份起出現，照每週固定班填入 ---
 $('btnAdd').onclick=()=>{
   $('inAddName').value=''; $('inAddSite').innerHTML=siteOpts(); $('inAddSite').value='TX'; $('inAddNat').value='TW'; $('inAddHol').checked=true;
-  $('addWeek').innerHTML=[1,2,3,4,5,6,0].map(w=>`<div><span>${wdName(w)}</span><select data-w="${w}">${Object.keys(SHIFTS).map(k=>`<option value="${k}"${k===(w>=1&&w<=5?'B':'O')?' selected':''}>${shLabel(k)}</option>`).join('')}</select></div>`).join('');
+  $('addWeek').innerHTML=[1,2,3,4,5,6,0].map(w=>`<div><span>${wdName(w)}</span><select data-w="${w}">${activeKeys().map(k=>`<option value="${k}"${k===(w>=1&&w<=5?'B':'O')?' selected':''}>${esc(shLabel(k))}</option>`).join('')}</select></div>`).join('');
   $('addInfo').textContent=T(`從 ${ymLabel(ctx.y,ctx.m)} 起出現在班表，之前的月份不受影響。按「💾 存檔」後其他人才看得到。`,
     `Appears from ${ymLabel(ctx.y,ctx.m)} on; earlier months are not affected. Others see it after you press "💾 Save".`);
   $('mAdd').classList.add('on'); $('inAddName').focus();
@@ -652,6 +694,62 @@ $('btnDoAdd').onclick=()=>{
   toast(T(`已新增 ${name}，記得按「💾 存檔」`,`${name} added. Remember to press "💾 Save"`));
 };
 $('inAddName').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnDoAdd').click();});
+// --- 班別設定 ---
+let shEditK=null;
+const toHex=c=>/^#[0-9a-f]{6}$/i.test(c)?c.toLowerCase():/^#[0-9a-f]{3}$/i.test(c)?'#'+[...c.slice(1)].map(x=>x+x).join('').toLowerCase():'#888888';
+const baseColor=k=>toHex(getComputedStyle(document.documentElement).getPropertyValue('--'+(k==='O'?'off':k)).trim());
+const ensureShCfg=()=>PCFG.shifts||(PCFG.shifts={edit:{},custom:JSON.parse(JSON.stringify(DEF_CUSTOM))});
+function renderShList(){
+  $('shList').innerHTML=activeKeys().map(k=>{const x=SHIFTS[k];
+    const info=k==='O'?'':T(`${x.hours} 小時`,`${x.hours} h`)+(x.wdOT?T(`（平日加班 ${x.wdOT} 小時）`,` (${x.wdOT} h weekday OT)`):'');
+    return `<li><span style="min-width:62px">${chip(k)}</span><div class="meta"><b>${esc(shName(k))}</b><small>${info}</small></div><button data-k="${k}">${T('✎ 修改','✎ Edit')}</button></li>`;}).join('');
+}
+$('btnShift').onclick=()=>{renderShList();$('mShift').classList.add('on');};
+$('shList').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)openShEdit(b.dataset.k);});
+$('btnShAdd').onclick=()=>openShEdit(null);
+function autoHours(){let f=+$('inShFrom').value,t=+$('inShTo').value;if(t<=f)t+=24;const sp=t-f;$('inShHours').value=sp>=9?sp-1:sp;}
+$('inShFrom').onchange=autoHours; $('inShTo').onchange=autoHours;
+function openShEdit(k){
+  shEditK=k; const x=k?SHIFTS[k]:{from:13,to:22,hours:8,name:''}, isO=k==='O';
+  const opts=Array.from({length:24},(_,h)=>`<option value="${h}">${pad(h)}:00</option>`).join('');
+  $('inShFrom').innerHTML=opts; $('inShTo').innerHTML=opts;
+  $('shEditTitle').textContent=k?T('✎ 修改班別','✎ Edit shift'):T('＋ 新增班別','＋ Add shift');
+  $('shTimeRow').style.display=$('shHoursRow').style.display=isO?'none':'';
+  $('shLabelRow').style.display=isO?'':'none';
+  if(isO) $('inShLabel').value=x.label; else {$('inShFrom').value=x.from;$('inShTo').value=x.to;$('inShHours').value=x.hours;}
+  $('inShName').value=x.name;
+  $('inShColor').value=k?(x.color||baseColor(k)):'#8b5cf6';
+  $('btnShDel').style.display=k&&x.custom?'':'none';
+  $('mShEdit').classList.add('on'); $('inShName').focus();
+}
+$('btnShOk').onclick=()=>{
+  const name=$('inShName').value.trim().slice(0,12); if(!name){$('inShName').focus();return;}
+  const cfg=ensureShCfg(), k=shEditK, isO=k==='O', v={name,color:$('inShColor').value.toLowerCase()};
+  if(isO){ v.label=$('inShLabel').value.trim().slice(0,4); if(!v.label){$('inShLabel').focus();return;} }
+  else {
+    v.from=+$('inShFrom').value; v.to=+$('inShTo').value; v.hours=Math.max(0,Math.min(24,+$('inShHours').value||0));
+    if(v.from===v.to){toast(T('開始和結束時間不能一樣','Start and end time cannot be the same'));return;}
+    const lb=`${pad(v.from)}–${pad(v.to)}`, dup=activeKeys().find(x=>x!==k&&SHIFTS[x].label===lb);
+    if(dup){toast(T(`已經有 ${lb} 這個時段（${SHIFTS[dup].name}）`,`${lb} already exists (${shName(dup)})`));return;}
+  }
+  if(!k) cfg.custom.push({k:'c'+Date.now().toString(36),...v});
+  else if(SHIFTS[k].custom) Object.assign(cfg.custom.find(x=>x.k===k),v);
+  else {   // 原有班別只記跟預設不同的部分
+    const b=BASE_SH[k], d={};
+    ['name','label','from','to','hours'].forEach(f=>{ if(f in v&&v[f]!==b[f]) d[f]=v[f]; });
+    if(v.color!==baseColor(k)) d.color=v.color;
+    if(Object.keys(d).length) cfg.edit[k]=d; else delete cfg.edit[k];
+  }
+  applyShifts(cfg); $('mShEdit').classList.remove('on'); renderShList(); render();
+  toast(T('班別已更新，記得按「💾 存檔」','Shift updated. Remember to press "💾 Save"'));
+};
+$('btnShDel').onclick=()=>{
+  const k=shEditK, n=ROS.reduce((a,p)=>a+S[p.id].filter(v=>v===k).length,0);
+  if(!confirm(T(`確定刪除「${SHIFTS[k].label} ${SHIFTS[k].name}」？\n\n刪除後不能再選這個班別；已經排進班表的格子會保留${n?`（這個月有 ${n} 格）`:''}。按「💾 存檔」後才生效。`,
+    `Delete "${SHIFTS[k].label} ${shName(k)}"?\n\nIt can no longer be picked; cells already using it are kept${n?` (${n} this month)`:''}. Takes effect after you press "💾 Save".`))) return;
+  ensureShCfg().custom.find(x=>x.k===k).off=true;
+  applyShifts(PCFG.shifts); $('mShEdit').classList.remove('on'); renderShList(); render();
+};
 // --- 拖移名字調整順序（全月份共用） ---
 let dragId=null;
 const clearDrop=()=>document.querySelectorAll('#roster tr').forEach(x=>x.classList.remove('dragging','dropT','dropB'));
