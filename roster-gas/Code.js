@@ -35,7 +35,11 @@ function getPeople_() {
 }
 
 function setPeople_(p) {
-  const js = JSON.stringify({ order: Array.isArray(p.order) ? p.order : [], custom: Array.isArray(p.custom) ? p.custom : [], removed: p.removed && typeof p.removed === 'object' ? p.removed : {} });
+  const obj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+  const cfg = { order: Array.isArray(p.order) ? p.order : [], custom: Array.isArray(p.custom) ? p.custom : [], removed: obj(p.removed), site: obj(p.site) };
+  // 班別設定：edit 改原有班別、custom 自己新增的班別
+  if (p.shifts && typeof p.shifts === 'object') cfg.shifts = { edit: obj(p.shifts.edit), custom: Array.isArray(p.shifts.custom) ? p.shifts.custom : [] };
+  const js = JSON.stringify(cfg);
   if (js.length > 45000) throw new Error('people config too large');
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sh = ss.getSheetByName(CFG) || ss.insertSheet(CFG);
