@@ -61,7 +61,9 @@ table.roster{border-collapse:separate;border-spacing:0;width:max-content;min-wid
 .roster thead th{position:sticky;top:0;background:var(--card);z-index:2;font-size:12px;line-height:1.25}
 .roster thead th.day{cursor:pointer}
 .roster thead th.day:hover{outline:2px solid var(--accent);outline-offset:-2px}
-.roster .nm{position:sticky;left:0;background:var(--card);z-index:3;text-align:left;padding:4px 10px;min-width:126px}
+.roster .nm{position:sticky;left:34px;background:var(--card);z-index:3;text-align:left;padding:4px 10px;min-width:126px}
+.roster .site{position:sticky;left:0;background:var(--card);z-index:3;width:34px;min-width:34px;padding:4px 2px;font-weight:700;font-size:14px;letter-spacing:1px;line-height:1.1;writing-mode:vertical-rl;text-orientation:upright}
+.roster thead th.site{z-index:4;font-size:12px;letter-spacing:0;writing-mode:horizontal-tb}
 .roster td.pname{cursor:pointer}
 .roster td.pname:hover{outline:2px solid var(--accent);outline-offset:-2px}
 .roster .nm small{display:block;color:var(--muted);font-weight:400;font-size:11px}
@@ -130,6 +132,7 @@ table.roster{border-collapse:separate;border-spacing:0;width:max-content;min-wid
   .roster th,.roster td{padding:1px 0}
   .roster tr{break-inside:avoid}
   .roster thead th{position:static;font-size:8px;line-height:1.15}
+  .roster .site{position:static;width:6mm;min-width:0;font-size:9px;letter-spacing:1px;padding:0}
   .roster .nm{position:static;min-width:0;width:23mm;padding:1px 3px;font-size:9px;white-space:normal}
   .roster .nm small{font-size:7px}
   .roster .sub,.stats .sub{font-size:8px}
@@ -171,7 +174,7 @@ table.roster{border-collapse:separate;border-spacing:0;width:max-content;min-wid
   </div>
   <div class="card">
     <div class="wrap"><table class="roster" id="roster"></table></div>
-    <div class="sub noprint" style="margin-top:8px" data-en="Click a person's cell to change the shift; click a date to set or unset a public holiday. Drag a name (⠿) up or down to reorder; click a name to rename or remove. Changes are only kept (and visible to others) after you press &quot;💾 Save&quot;. Changed but unsaved cells are outlined in yellow.">點人員的格子可以改班別，點日期可以設定或取消國定假日。按住名字（⠿）上下拖移可以調整順序，點名字可以改名或移除。改完要按「💾 存檔」才會存起來，其他人才看得到。改過還沒存的格子會用黃框標出來。</div>
+    <div class="sub noprint" style="margin-top:8px" data-en="Click a person's cell to change the shift; click a date to set or unset a public holiday. Drag a name (⠿) up or down to reorder; click a name to rename, change site, or remove. Changes are only kept (and visible to others) after you press &quot;💾 Save&quot;. Changed but unsaved cells are outlined in yellow.">點人員的格子可以改班別，點日期可以設定或取消國定假日。按住名字（⠿）上下拖移可以調整順序，點名字可以改名、換工區或移除。改完要按「💾 存檔」才會存起來，其他人才看得到。改過還沒存的格子會用黃框標出來。</div>
   </div>
   <div class="card">
     <h2 data-en="Hours &amp; Overtime per Person">每人工時與加班時數</h2>
@@ -198,12 +201,14 @@ table.roster{border-collapse:separate;border-spacing:0;width:max-content;min-wid
   <h3 data-en="✎ Rename">✎ 修改名字</h3>
   <div class="sub" id="renameInfo"></div>
   <label data-en="Display name">顯示名稱</label><input id="inName" maxlength="20">
+  <label data-en="Site">工區</label><select id="inSite"></select>
   <div class="acts"><button class="b-del" id="btnDelP" data-en="🗑 Remove from this month on">🗑 從本月起移除</button><button data-close data-en="Cancel">取消</button><button class="big b-save" id="btnDoName" data-en="OK">確定</button></div>
 </div></div>
 <div class="modal" id="mAdd"><div class="dlg">
   <h3 data-en="👤 Add staff">👤 新增人員</h3>
   <div class="sub" id="addInfo"></div>
   <label data-en="Name">姓名</label><input id="inAddName" maxlength="20">
+  <label data-en="Site">工區</label><select id="inAddSite"></select>
   <label data-en="Nationality">國籍</label><select id="inAddNat"><option value="TW" data-en="Taiwanese">台灣籍</option><option value="FW" data-en="Foreign">外籍</option></select>
   <label data-en="Weekly shifts (Auto-schedule follows these)">每週固定班（自動排班會照這個排）</label><div class="week" id="addWeek"></div>
   <label class="chk"><input type="checkbox" id="inAddHol" checked> <span data-en="Off on public holidays">國定假日休</span></label>
@@ -273,17 +278,20 @@ const neEarlyOK=(c,d)=>ds(c,d)>=NE_EARLY_FROM;
 const neLateEx=(c,d)=>NE_LATE_OK.includes(ds(c,d));
 PEOPLE.forEach(p=>p.defName=p.name);
 // 名單設定（全月份共用，跟名字一起存檔）：order 顯示順序、custom 網頁上新增的人、removed {id: 從哪個月起不顯示}
-let PCFG={order:[],custom:[],removed:{}};
+// site {id: 'TX'|'TC'}：工區，沒設定的算通霄
+const SITES=[{k:'TX',zh:'通霄工區',en:'Tongxiao'},{k:'TC',zh:'台中工區',en:'Taichung'}];
+let PCFG={order:[],custom:[],removed:{},site:{}};
+const siteOf=id=>PCFG.site[id]||'TX';
 function applyCfg(cfg){
   cfg=cfg||{};
-  PCFG={order:[...(cfg.order||[])],custom:(cfg.custom||[]).map(x=>({...x})),removed:{...(cfg.removed||{})}};
+  PCFG={order:[...(cfg.order||[])],custom:(cfg.custom||[]).map(x=>({...x})),removed:{...(cfg.removed||{})},site:{...(cfg.site||{})}};
   for(let i=PEOPLE.length-1;i>=0;i--) if(PEOPLE[i].custom) PEOPLE.splice(i,1);
   PCFG.custom.forEach(x=>PEOPLE.push({...x,custom:true,defName:x.name}));
 }
 // 某個月要顯示的人（照順序）：還沒開始（from 之前）或已移除（removed 當月起）的不顯示
 function rosterFor(key){
   const at=id=>{const i=PCFG.order.indexOf(id);return i<0?1e4+PEOPLE.findIndex(p=>p.id===id):i;};
-  return PEOPLE.filter(p=>!(p.from&&key<p.from)&&!(PCFG.removed[p.id]&&key>=PCFG.removed[p.id])).sort((a,b)=>at(a.id)-at(b.id));
+  return PEOPLE.filter(p=>!(p.from&&key<p.from)&&!(PCFG.removed[p.id]&&key>=PCFG.removed[p.id])).sort((a,b)=>SITES.findIndex(s=>s.k===siteOf(a.id))-SITES.findIndex(s=>s.k===siteOf(b.id))||at(a.id)-at(b.id));
 }
 let ROS=PEOPLE.filter(p=>!p.from);   // 目前月份顯示的人，換月份時由 rosterFor 重算
 const weekShift=(p,c,d)=>p.holOff&&isHol(c,d)?'O':(p.week&&p.week[dow(c,d)])||'O';
@@ -551,20 +559,18 @@ function render(){
 
   const cls=d=>isHol(c,d)?'hol':(isRest(c,d)?'we':'');
   const fh=d=>FIXED_HOL[`${pad(c.m)}-${pad(d)}`];
-  let h=`<thead><tr><th class="nm">${T('人員','Staff')}</th>`;
+  let h=`<thead><tr><th class="site">${T('工區','Site')}</th><th class="nm">${T('人員','Staff')}</th>`;
   for(let d=1;d<=c.nd;d++) h+=`<th class="day ${cls(d)}" data-hd="${d}" title="${T('點一下切換國定假日','Click to toggle public holiday')}">${d}<br><span class="dw">${wdName(dow(c,d))}</span>${isHol(c,d)?'<br>'+T((fh(d)||'國定').slice(0,2),'Hol'):''}</th>`;
   h+='</tr></thead><tbody>';
   ROS.forEach((p,pi)=>{
-    h+=`<tr data-row="${p.id}"${pi===0?' class="sep"':''}><td class="nm pname" draggable="true" data-pid="${p.id}" title="${T('點一下改名字或移除，按住拖移調整順序','Click to rename or remove; drag to reorder')}"><span class="drag">⠿</span><b>${esc(p.name)}</b> <span class="sub">${p.nat==='TW'?T('台','TW'):T('外','FW')}</span> <span class="sub">✎</span></td>`;
+    const sk=siteOf(p.id), first=pi===0||siteOf(ROS[pi-1].id)!==sk, st=SITES.find(s=>s.k===sk);
+    h+=`<tr data-row="${p.id}" data-site="${sk}"${first?' class="sep"':''}>`;
+    if(first) h+=`<td class="site" rowspan="${ROS.filter(x=>siteOf(x.id)===sk).length}">${T(st.zh,st.en)}</td>`;
+    h+=`<td class="nm pname" draggable="true" data-pid="${p.id}" title="${T('點一下改名字或移除，按住拖移調整順序','Click to rename or remove; drag to reorder')}"><span class="drag">⠿</span><b>${esc(p.name)}</b> <span class="sub">${p.nat==='TW'?T('台','TW'):T('外','FW')}</span> <span class="sub">✎</span></td>`;
     for(let d=1;d<=c.nd;d++){
       const chg=saved&&saved.cells[p.id]&&saved.cells[p.id][d]!==S[p.id][d];
       h+=`<td class="cell ${cls(d)} ${chg?'chg':''}" data-p="${p.id}" data-d="${d}">${chip(S[p.id][d])}</td>`;
     }
-    h+='</tr>';
-  });
-  Object.keys(NEED).forEach((k,i)=>{
-    h+=`<tr class="cov${i===0?' sep':''}"><td class="nm">${NEED_LBL[k]} ${T('人數','staff')}<small>${T('需求','Need')} ≥${NEED[k]}</small></td>`;
-    for(let d=1;d<=c.nd;d++){const v=coverage(S,c,d)[k];h+=`<td class="${cls(d)} ${v<NEED[k]?'badc':'okc'}">${v}</td>`;}
     h+='</tr>';
   });
   $('roster').innerHTML=h+'</tbody>';
@@ -586,7 +592,7 @@ $('roster').addEventListener('click',e=>{
   if(hd){const d=+hd.dataset.hd;ctx.hol=ctx.hol.includes(d)?ctx.hol.filter(x=>x!==d):[...ctx.hol,d];render();return;}
   const pn=e.target.closest('td.pname');
   if(pn){ renameId=pn.dataset.pid; const p=PEOPLE.find(x=>x.id===renameId);
-    $('inName').value=p.name; $('renameInfo').textContent=T(`預設名稱：${p.defName}。改名只影響顯示，排班規則不變。`,`Default name: ${p.defName}. Renaming only changes the display; scheduling rules stay the same.`);
+    $('inName').value=p.name; $('inSite').innerHTML=siteOpts(); $('inSite').value=siteOf(p.id); $('renameInfo').textContent=T(`預設名稱：${p.defName}。改名只影響顯示，排班規則不變。`,`Default name: ${p.defName}. Renaming only changes the display; scheduling rules stay the same.`);
     $('mName').classList.add('on'); $('inName').focus(); $('inName').select(); return; }
   const td=e.target.closest('td.cell'); if(!td) return;
   target=td; const r=td.getBoundingClientRect();
@@ -602,10 +608,13 @@ pop.addEventListener('click',e=>{
 document.addEventListener('click',()=>pop.style.display='none');
 
 let renameId=null;
+const siteOpts=()=>SITES.map(s=>`<option value="${s.k}">${T(s.zh,s.en)}</option>`).join('');
 $('btnDoName').onclick=()=>{
   const v=$('inName').value.trim(); if(!v){$('inName').focus();return;}
-  PEOPLE.find(x=>x.id===renameId).name=v.slice(0,20); $('mName').classList.remove('on'); render();
-  toast(T('已改名，記得按「💾 存檔」','Renamed. Remember to press "💾 Save"'));
+  PEOPLE.find(x=>x.id===renameId).name=v.slice(0,20);
+  if($('inSite').value==='TX') delete PCFG.site[renameId]; else PCFG.site[renameId]=$('inSite').value;
+  ROS=rosterFor(ctx.key); $('mName').classList.remove('on'); render();
+  toast(T('已修改，記得按「💾 存檔」','Updated. Remember to press "💾 Save"'));
 };
 $('inName').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnDoName').click();});
 // --- 移除人員：從目前月份起不顯示，之前月份照舊 ---
@@ -619,7 +628,7 @@ $('btnDelP').onclick=()=>{
 };
 // --- 新增人員：從目前月份起出現，照每週固定班填入 ---
 $('btnAdd').onclick=()=>{
-  $('inAddName').value=''; $('inAddNat').value='TW'; $('inAddHol').checked=true;
+  $('inAddName').value=''; $('inAddSite').innerHTML=siteOpts(); $('inAddSite').value='TX'; $('inAddNat').value='TW'; $('inAddHol').checked=true;
   $('addWeek').innerHTML=[1,2,3,4,5,6,0].map(w=>`<div><span>${wdName(w)}</span><select data-w="${w}">${Object.keys(SHIFTS).map(k=>`<option value="${k}"${k===(w>=1&&w<=5?'B':'O')?' selected':''}>${shLabel(k)}</option>`).join('')}</select></div>`).join('');
   $('addInfo').textContent=T(`從 ${ymLabel(ctx.y,ctx.m)} 起出現在班表，之前的月份不受影響。按「💾 存檔」後其他人才看得到。`,
     `Appears from ${ymLabel(ctx.y,ctx.m)} on; earlier months are not affected. Others see it after you press "💾 Save".`);
@@ -629,7 +638,7 @@ $('btnDoAdd').onclick=()=>{
   const name=$('inAddName').value.trim().slice(0,20); if(!name){$('inAddName').focus();return;}
   const week=Array(7).fill('O'); $('addWeek').querySelectorAll('select').forEach(s=>week[+s.dataset.w]=s.value);
   const p={id:'p'+Date.now().toString(36),name,nat:$('inAddNat').value,week,holOff:$('inAddHol').checked,from:ctx.key};
-  PCFG.custom.push(p); PEOPLE.push({...p,custom:true,defName:name});
+  PCFG.custom.push(p); if($('inAddSite').value!=='TX') PCFG.site[p.id]=$('inAddSite').value; PEOPLE.push({...p,custom:true,defName:name});
   ROS=rosterFor(ctx.key); fillMissing(S,ctx);
   $('mAdd').classList.remove('on'); render();
   toast(T(`已新增 ${name}，記得按「💾 存檔」`,`${name} added. Remember to press "💾 Save"`));
@@ -644,14 +653,14 @@ $('roster').addEventListener('dragstart',e=>{
   e.dataTransfer.effectAllowed='move'; try{e.dataTransfer.setData('text/plain',dragId);}catch(_){}
 });
 $('roster').addEventListener('dragover',e=>{
-  const tr=e.target.closest&&e.target.closest('tr[data-row]'); if(!dragId||!tr) return;
+  const tr=e.target.closest&&e.target.closest('tr[data-row]'); if(!dragId||!tr||tr.dataset.site!==siteOf(dragId)) return;
   e.preventDefault();
   const r=tr.getBoundingClientRect(), after=e.clientY>r.top+r.height/2;
   document.querySelectorAll('#roster tr.dropT,#roster tr.dropB').forEach(x=>x.classList.remove('dropT','dropB'));
   if(tr.dataset.row!==dragId) tr.classList.add(after?'dropB':'dropT');
 });
 $('roster').addEventListener('drop',e=>{
-  const tr=e.target.closest&&e.target.closest('tr[data-row]'); if(!dragId||!tr) return;
+  const tr=e.target.closest&&e.target.closest('tr[data-row]'); if(!dragId||!tr||tr.dataset.site!==siteOf(dragId)) return;
   e.preventDefault();
   const to=tr.dataset.row, after=tr.classList.contains('dropB');
   if(to!==dragId){
@@ -728,8 +737,8 @@ $('vlist').addEventListener('click',async e=>{
 // 存到雲端試算表的固定用中文；匯出 CSV 跟著目前語言
 function gridRows(lang=LANG){
   const t=(z,e)=>lang==='en'?e:z, c=ctx;
-  const rows=[[t('姓名','Name'),...Array.from({length:c.nd},(_,i)=>`${c.m}/${i+1}(${t(WD,WD_EN)[dow(c,i+1)]})${isHol(c,i+1)?t('國定',' Hol'):''}`),t('上班天數','Work days'),t('正常工時','Regular hrs'),t('加班合計','Total OT'),t('總工時','Total hrs')]];
-  ROS.forEach(p=>{const s=personStats(S,c,p);rows.push([p.name,...Array.from({length:c.nd},(_,i)=>{const k=S[p.id][i+1];return lang==='en'&&SHIFTS[k].labelEn||SHIFTS[k].label;}),s.work,s.normal,s.ot,s.total]);});
+  const rows=[[t('工區','Site'),t('姓名','Name'),...Array.from({length:c.nd},(_,i)=>`${c.m}/${i+1}(${t(WD,WD_EN)[dow(c,i+1)]})${isHol(c,i+1)?t('國定',' Hol'):''}`),t('上班天數','Work days'),t('正常工時','Regular hrs'),t('加班合計','Total OT'),t('總工時','Total hrs')]];
+  ROS.forEach(p=>{const s=personStats(S,c,p);const st=SITES.find(x=>x.k===siteOf(p.id));rows.push([t(st.zh,st.en),p.name,...Array.from({length:c.nd},(_,i)=>{const k=S[p.id][i+1];return lang==='en'&&SHIFTS[k].labelEn||SHIFTS[k].label;}),s.work,s.normal,s.ot,s.total]);});
   return rows;
 }
 $('btnCsv').onclick=()=>{
